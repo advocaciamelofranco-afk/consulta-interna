@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Consulta Interna · CNPJ, CPF, Telefone e CEP</title>
+<style>
+:root{--ink:#14202e;--mut:#5d6b7c;--line:#dfe5ec;--bg:#eef2f6;--brand:#13304f;--acc:#1f6aa5;--ok:#1d8a52;--bad:#b3261e;--warn:#b7791f}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Inter,system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+a{color:var(--acc)}.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--brand);color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+aside .logo{font-weight:700;letter-spacing:.04em;font-size:15px;padding:0 10px 18px;border-bottom:1px solid #ffffff22;margin-bottom:12px}
+aside .logo small{display:block;font-weight:400;color:#b9c9db;letter-spacing:0;margin-top:3px;font-size:12px}
+aside a{display:flex;gap:10px;align-items:center;color:#dbe6f2;text-decoration:none;padding:10px;border-radius:8px;margin:2px 0}
+aside a:hover,aside a.on{background:#ffffff18;color:#fff}aside .sep{height:1px;background:#ffffff22;margin:12px 0}
+main{padding:30px 36px;max-width:1100px}h1{font-size:23px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 10px}
+.sub{color:var(--mut);margin:0 0 22px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+form.search{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}form.search .f{flex:1;min-width:180px}
+label{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:5px}
+input,select{width:100%;padding:11px 12px;border:1px solid #c7d1dd;border-radius:8px;font:inherit;background:#fff}
+input:focus,select:focus{outline:2px solid #1f6aa555;border-color:var(--acc)}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.sec{background:#e6edf5;color:#183553}.btn.sm{padding:7px 12px;font-size:13px}.btn:disabled{opacity:.6;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.tile{display:block;padding:18px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:#fff}
+.tile:hover{border-color:var(--acc)}.tile b{display:block;margin:6px 0 4px;font-size:16px}.tile small{color:var(--mut)}
+dl.kv{display:grid;grid-template-columns:190px 1fr;margin:0}dl.kv dt,dl.kv dd{padding:9px 0;border-bottom:1px solid #eef1f5;margin:0}
+dl.kv dt{color:var(--mut);font-size:13.5px}dl.kv dd{font-weight:500;word-break:break-word}
+.head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.big{font-size:20px;font-weight:700;margin:0}.pill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:700}
+.pill.ok{background:#e3f5eb;color:var(--ok)}.pill.bad{background:#fdecea;color:var(--bad)}.pill.neu{background:#edf1f6;color:#334155}
+.note{padding:12px 14px;border-radius:8px;background:#eef5fc;border-left:4px solid var(--acc);font-size:14px;margin:12px 0}
+.note.warn{background:#fff7e6;border-color:var(--warn)}.note.err{background:#fdecea;border-color:var(--bad)}.note.ok{background:#e9f7ef;border-color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #eef1f5;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}ul.tight{margin:0;padding-left:18px}ul.tight li{margin:3px 0}
+.muted{color:var(--mut);font-size:13.5px}.mono{font-family:Consolas,ui-monospace,monospace}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cols{columns:3 180px;font-size:13.5px;color:#334155}.scroll{overflow:auto}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #c7d1dd;border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:18px;right:18px;background:#13304f;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:820px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}aside nav{display:flex;flex-wrap:wrap;gap:2px}aside .sep{display:none}aside .logo{padding-bottom:10px}main{padding:18px}dl.kv{grid-template-columns:1fr}dl.kv dt{border:0;padding-bottom:0}}
+@media print{aside,.actions,form.search,.toast{display:none}.shell{display:block}main{padding:0}.card{border:0}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="logo">◈ CONSULTA INTERNA<small>Melo Franco Advocacia · uso interno</small></div>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ============================================================ utilidades */
+const $ = s => document.querySelector(s);
+const esc = v => v == null ? "" : String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dig = s => String(s || "").replace(/\D/g, "");
+const fmtCNPJ = d => d.length === 14 ? `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}` : d;
+const fmtCPF  = d => d.length === 11 ? `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}` : d;
+const fmtCEP  = d => d.length === 8 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
+const fmtTel  = d => d.length === 11 ? `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}` : d;
+function fmtDate(s){ if(!s) return ""; s=String(s).trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[3]}/${m[2]}/${m[1]}`; m=s.match(/^(\d{2})(\d{2})(\d{4})$/); if(m) return `${m[1]}/${m[2]}/${m[3]}`; return s; }
+function fmtMoney(v){ const x = typeof v === "number" ? v : parseFloat(String(v).replace(",", ".")); return isNaN(x) ? esc(v) : x.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
+const yesno = v => v == null ? "" : (v ? "Sim" : "Não");
+const maskCPF = d => d.length === 11 ? `***.${d.slice(3,6)}.***-${d.slice(9)}` : "inválido";
+const maskTel = d => d.length >= 10 ? `(${d.slice(0,2)}) *****-${d.slice(-4)}` : "***";
+
+function validCPF(v){ const s=dig(v); if(s.length!==11||/^(\d)\1+$/.test(s)) return false;
+  for(const n of [9,10]){ let sm=0; for(let i=0;i<n;i++) sm+=+s[i]*(n+1-i); let d=(sm*10)%11; if(d===10) d=0; if(d!==+s[n]) return false; } return true; }
+function validCNPJ(v){ const s=dig(v); if(s.length!==14||/^(\d)\1+$/.test(s)) return false;
+  const dv=(p,w)=>{const r=[...p].reduce((a,c,i)=>a+ +c*w[i],0)%11; return r<2?0:11-r;};
+  const d1=dv(s.slice(0,12),[5,4,3,2,9,8,7,6,5,4,3,2]); const d2=dv(s.slice(0,12)+d1,[6,5,4,3,2,9,8,7,6,5,4,3,2]); return s.slice(-2)===`${d1}${d2}`; }
+
+const UFS = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
+const DDD_UF = {11:"SP",12:"SP",13:"SP",14:"SP",15:"SP",16:"SP",17:"SP",18:"SP",19:"SP",21:"RJ",22:"RJ",24:"RJ",27:"ES",28:"ES",31:"MG",32:"MG",33:"MG",34:"MG",35:"MG",37:"MG",38:"MG",41:"PR",42:"PR",43:"PR",44:"PR",45:"PR",46:"PR",47:"SC",48:"SC",49:"SC",51:"RS",53:"RS",54:"RS",55:"RS",61:"DF/GO",62:"GO",63:"TO",64:"GO",65:"MT",66:"MT",67:"MS",68:"AC",69:"RO",71:"BA",73:"BA",74:"BA",75:"BA",77:"BA",79:"SE",81:"PE",82:"AL",83:"PB",84:"RN",85:"CE",86:"PI",87:"PE",88:"CE",89:"PI",91:"PA",92:"AM",93:"PA",94:"PA",95:"RR",96:"AP",97:"AM",98:"MA",99:"MA"};
+const CPF_REGIAO = {0:"RS",1:"DF, GO, MS, MT e TO",2:"AC, AM, AP, PA, RO e RR",3:"CE, MA e PI",4:"AL, PB, PE e RN",5:"BA e SE",6:"MG",7:"ES e RJ",8:"SP",9:"PR e SC"};
+const FINALIDADES = ["Instrução de processo judicial / exercício regular de direitos","Análise contratual / due diligence","Cadastro de cliente","Cobrança / execução","Outra finalidade legítima"];
+
+class NaoEncontrado extends Error {}
+class FonteErro extends Error {}
+
+async function getJSON(url, timeout = 15000){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
+  let r;
+  try { r = await fetch(url, {signal: ctl.signal, headers: {Accept: "application/json"}}); }
+  catch(e){ throw new FonteErro(e.name === "AbortError" ? "tempo esgotado" : "sem conexão"); }
+  finally { clearTimeout(t); }
+  if (r.status === 400 || r.status === 404) throw new NaoEncontrado("HTTP " + r.status);
+  if (r.status === 429) throw new FonteErro("limite de consultas atingido (aguarde 1 minuto)");
+  if (!r.ok) throw new FonteErro("HTTP " + r.status);
+  try { return await r.json(); } catch { throw new FonteErro("resposta inválida"); }
+}
+/* JSONP — usado só pela ReceitaWS, que não libera CORS */
+function getJSONP(url, timeout = 15000){
+  return new Promise((ok, fail) => {
+    const cb = "_cb" + Math.random().toString(36).slice(2); const s = document.createElement("script");
+    const done = () => { delete window[cb]; s.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { done(); fail(new FonteErro("tempo esgotado")); }, timeout);
+    window[cb] = d => { done(); ok(d); };
+    s.onerror = () => { done(); fail(new FonteErro("sem conexão")); };
+    s.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb; document.head.appendChild(s);
+  });
+}
+const CACHE = new Map();
+async function cached(key, ttlMs, fn){ const h = CACHE.get(key); if (h && h.exp > Date.now()) return h.v; const v = await fn(); CACHE.set(key, {exp: Date.now() + ttlMs, v}); return v; }
+
+/* ============================================================ histórico (localStorage, só neste navegador) */
+const HKEY = "consulta_interna_hist";
+function histLoad(){ try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch { return []; } }
+function histAdd(tipo, consulta, finalidade, resultado){
+  try { const h = histLoad(); h.unshift({quando: new Date().toLocaleString("pt-BR"), tipo, consulta, finalidade, resultado});
+        localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 300))); } catch {}
+}
+
+/* ============================================================ CNPJ */
+async function cnpjBrasilAPI(c){
+  const j = await getJSON(`https://brasilapi.com.br/api/cnpj/v1/${c}`);
+  let log = j.logradouro || ""; const tl = j.descricao_tipo_de_logradouro || "";
+  if (tl && !log.toUpperCase().includes(tl.toUpperCase())) log = `${tl} ${log}`;
+  let nat = j.natureza_juridica || ""; if (j.codigo_natureza_juridica && nat && !/^\d/.test(nat)) nat = `${j.codigo_natureza_juridica} - ${nat}`;
+  return { fonte: "BrasilAPI (Receita Federal)", razao: j.razao_social, fantasia: j.nome_fantasia,
+    situacao: j.descricao_situacao_cadastral, data_situacao: fmtDate(j.data_situacao_cadastral), motivo: j.descricao_motivo_situacao_cadastral,
+    abertura: fmtDate(j.data_inicio_atividade), tipo: j.descricao_identificador_matriz_filial || (j.identificador_matriz_filial === 1 ? "MATRIZ" : "FILIAL"),
+    natureza: nat, porte: j.porte || j.descricao_porte, capital: j.capital_social,
+    cnae: j.cnae_fiscal ? `${j.cnae_fiscal} - ${j.cnae_fiscal_descricao}` : "",
+    cnaes_sec: (j.cnaes_secundarios || []).filter(x => x.codigo).map(x => `${x.codigo} - ${x.descricao}`),
+    logradouro: log, numero: j.numero, complemento: j.complemento, bairro: j.bairro, municipio: j.municipio, uf: j.uf, cep: dig(j.cep),
+    telefones: [j.ddd_telefone_1, j.ddd_telefone_2].filter(t => t && String(t).trim()).map(t => fmtTel(dig(t))), email: j.email,
+    simples: j.opcao_pelo_simples, mei: j.opcao_pelo_mei,
+    socios: (j.qsa || []).map(s => ({nome: s.nome_socio, qual: s.qualificacao_socio, entrada: fmtDate(s.data_entrada_sociedade), faixa: s.faixa_etaria})) };
+}
+async function cnpjCNPJws(c){
+  const j = await getJSON(`https://publica.cnpj.ws/cnpj/${c}`); const e = j.estabelecimento || {}; const ap = e.atividade_principal || {}; const sp = j.simples;
+  return { fonte: "CNPJ.ws (Receita Federal)", razao: j.razao_social, fantasia: e.nome_fantasia,
+    situacao: e.situacao_cadastral, data_situacao: fmtDate(e.data_situacao_cadastral), motivo: (e.motivo_situacao_cadastral || {}).descricao,
+    abertura: fmtDate(e.data_inicio_atividade), tipo: e.tipo, natureza: (j.natureza_juridica || {}).descricao,
+    porte: (j.porte || {}).descricao, capital: j.capital_social, cnae: ap.id ? `${ap.id} - ${ap.descricao}` : "",
+    cnaes_sec: (e.atividades_secundarias || []).map(x => `${x.id} - ${x.descricao}`),
+    logradouro: [e.tipo_logradouro, e.logradouro].filter(Boolean).join(" "), numero: e.numero, complemento: e.complemento,
+    bairro: e.bairro, municipio: (e.cidade || {}).nome, uf: (e.estado || {}).sigla, cep: dig(e.cep),
+    telefones: [["ddd1","telefone1"],["ddd2","telefone2"]].filter(([,b]) => e[b]).map(([a,b]) => fmtTel(dig((e[a]||"") + e[b]))), email: e.email,
+    simples: sp ? sp.simples === "Sim" : null, mei: sp ? sp.mei === "Sim" : null,
+    socios: (j.socios || []).map(s => ({nome: s.nome, qual: (s.qualificacao_socio || {}).descricao, entrada: fmtDate(s.data_entrada), faixa: s.faixa_etaria})) };
+}
+async function cnpjReceitaWS(c){
+  const j = await getJSONP(`https://receitaws.com.br/v1/cnpj/${c}`);
+  if (j.status === "ERROR") throw new NaoEncontrado(j.message || "não encontrado");
+  const ap = (j.atividade_principal || [{}])[0];
+  return { fonte: "ReceitaWS (Receita Federal)", razao: j.nome, fantasia: j.fantasia, situacao: j.situacao, data_situacao: j.data_situacao,
+    motivo: j.motivo_situacao, abertura: j.abertura, tipo: j.tipo, natureza: j.natureza_juridica, porte: j.porte, capital: j.capital_social,
+    cnae: ap.code ? `${ap.code} - ${ap.text}` : "", cnaes_sec: (j.atividades_secundarias || []).filter(x => x.code && x.code !== "00.00-0-00").map(x => `${x.code} - ${x.text}`),
+    logradouro: j.logradouro, numero: j.numero, complemento: j.complemento, bairro: j.bairro, municipio: j.municipio, uf: j.uf, cep: dig(j.cep),
+    telefones: (j.telefone || "").split("/").map(t => t.trim()).filter(Boolean), email: j.email,
+    simples: (j.simples || {}).optante, mei: (j.simei || {}).optante,
+    socios: (j.qsa || []).map(s => ({nome: s.nome, qual: s.qual, entrada: "", faixa: ""})) };
+}
+async function consultaCNPJ(c){
+  const erros = []; let nao = 0; const fontes = [["BrasilAPI", cnpjBrasilAPI], ["CNPJ.ws", cnpjCNPJws], ["ReceitaWS", cnpjReceitaWS]];
+  for (const [nome, fn] of fontes){
+    try { return await cached("cnpj" + c, 6*3600e3, () => fn(c)); }
+    catch(e){ if (e instanceof NaoEncontrado){ nao++; erros.push(`${nome}: não encontrado`); } else erros.push(`${nome}: ${e.message}`); }
+  }
+  if (nao === fontes.length) throw new NaoEncontrado("CNPJ não encontrado na base da Receita.");
+  throw new FonteErro(erros.join("; "));
+}
+
+/* ============================================================ CEP / endereço / DDD */
+async function consultaCEP(c){
+  const viacep = async () => { const j = await getJSON(`https://viacep.com.br/ws/${c}/json/`); if (j.erro) throw new NaoEncontrado("CEP inexistente");
+    return {logradouro: j.logradouro, complemento: j.complemento, bairro: j.bairro, cidade: j.localidade, uf: j.uf, ibge: j.ibge, ddd: j.ddd, fonte: "ViaCEP"}; };
+  const brasil = async () => { const j = await getJSON(`https://brasilapi.com.br/api/cep/v2/${c}`);
+    return {logradouro: j.street, complemento: "", bairro: j.neighborhood, cidade: j.city, uf: j.state, ibge: "", ddd: "", fonte: "BrasilAPI"}; };
+  const erros = []; let nao = 0;
+  for (const fn of [viacep, brasil]){
+    try { return await cached("cep" + c, 864e5, fn); }
+    catch(e){ if (e instanceof NaoEncontrado) nao++; else erros.push(e.message); }
+  }
+  if (nao && !erros.length) throw new NaoEncontrado("CEP não encontrado.");
+  throw new FonteErro(erros.join("; "));
+}
+async function buscaEndereco(uf, cidade, rua){
+  const p = [uf, cidade, rua].map(encodeURIComponent).join("/");
+  const j = await cached(`end|${uf}|${cidade.toLowerCase()}|${rua.toLowerCase()}`, 864e5, () => getJSON(`https://viacep.com.br/ws/${p}/json/`));
+  return Array.isArray(j) ? j : [];
+}
+function analisaTelefone(raw){
+  let d = dig(raw); const i = {valido: false, tipo: "", ddd: null, numero: d, obs: []};
+  const esp = {"0800":"Ligação gratuita (0800)","0300":"Tarifa compartilhada (0300)","0500":"Doações (0500)","0900":"Serviço de valor adicionado (0900)"};
+  if (esp[d.slice(0,4)] && d.length === 11) return {...i, valido: true, tipo: esp[d.slice(0,4)], formatado: `${d.slice(0,4)} ${d.slice(4,7)} ${d.slice(7)}`};
+  if (/^(3003|3004|4000|4003|4004|4020|4062)\d{4}$/.test(d)) return {...i, valido: true, tipo: "Número único nacional (sem DDD)", formatado: `${d.slice(0,4)}-${d.slice(4)}`};
+  if (d.startsWith("55") && (d.length === 12 || d.length === 13)) d = d.slice(2);
+  if (d.startsWith("0") && (d.length === 13 || d.length === 14)) d = d.slice(3);
+  else if (d.startsWith("0") && (d.length === 11 || d.length === 12)) d = d.slice(1);
+  i.numero = d;
+  if (d.length !== 10 && d.length !== 11){ i.obs.push("Informe DDD + número (10 ou 11 dígitos)."); return i; }
+  const ddd = +d.slice(0,2); i.ddd = ddd;
+  if (!DDD_UF[ddd]){ i.obs.push(`DDD ${ddd} não existe no Brasil.`); return i; }
+  const n = d.slice(2);
+  if (n.length === 9){ if (n[0] !== "9"){ i.obs.push("Celular com 9 dígitos deve começar com 9."); return i; } i.tipo = "Celular"; }
+  else if ("2345".includes(n[0])) i.tipo = "Fixo";
+  else if ("6789".includes(n[0])){ i.tipo = "Celular sem o 9º dígito"; i.obs.push("Celulares têm 9 dígitos desde 2016; o número correto provavelmente é " + fmtTel(d.slice(0,2) + "9" + n) + "."); }
+  else { i.obs.push("Número local não pode começar com 0 ou 1."); return i; }
+  return {...i, valido: true, formatado: fmtTel(d), uf: DDD_UF[ddd], e164: "+55" + d};
+}
+
+/* ============================================================ interface */
+const NAV = [["","▦","Painel"],["cnpj","🏢","CNPJ"],["cpf","👤","CPF"],["telefone","📞","Telefone"],["cep","📍","CEP"],["endereco","🗺️","Endereço → CEP"],null,["historico","🕘","Histórico"]];
+function kv(rows){ return `<dl class="kv">${rows.filter(([,v]) => v != null && v !== "" && !(Array.isArray(v) && !v.length)).map(([k,v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`; }
+const loading = msg => `<div class="card"><span class="spin"></span>${esc(msg)}</div>`;
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
+async function copy(txt){ try { await navigator.clipboard.writeText(txt); toast("Copiado"); } catch { toast("Não foi possível copiar"); } }
+function go(route, params){ location.hash = "#/" + route + (params ? "?" + new URLSearchParams(params) : ""); }
+function searchForm(route, label, ph, value, extra = "", mode = "numeric", maxlen = 20){
+  return `<form class="search card" data-route="${route}"><div class="f"><label>${label}</label><input name="q" value="${esc(value)}" placeholder="${ph}" maxlength="${maxlen}" inputmode="${mode}" autofocus required></div>${extra}<button class="btn">Consultar</button></form>`;
+}
+function bindForms(){
+  document.querySelectorAll("form.search").forEach(f => f.addEventListener("submit", ev => {
+    ev.preventDefault(); const p = {}; new FormData(f).forEach((v,k) => p[k] = String(v).trim()); go(f.dataset.route, p);
+  }));
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copy(b.dataset.copy)));
+}
+
+const Telas = {
+  ""(){ const h = histLoad();
+    const tiles = [["cnpj","🏢","CNPJ","Receita: razão social, situação, sócios, CNAE, endereço"],["cpf","👤","CPF","Validação e região fiscal de emissão"],
+      ["telefone","📞","Telefone","Validação, tipo, DDD, cidades atendidas, WhatsApp"],["cep","📍","CEP","Endereço completo a partir do CEP"],["endereco","🗺️","Endereço → CEP","Descobrir o CEP pela rua, cidade e UF"]];
+    const rows = h.slice(0,6).map(r => `<tr><td>${esc(r.quando)}</td><td>${esc(r.tipo)}</td><td class="mono">${esc(r.consulta)}</td><td>${esc(r.resultado)}</td></tr>`).join("");
+    return `<h1>Painel</h1><p class="sub">${h.length} consulta(s) registradas neste navegador.</p><div class="grid">${tiles.map(([r,i,l,d]) => `<a class="tile" href="#/${r}"><span>${i}</span><b>${l}</b><small>${d}</small></a>`).join("")}</div>`
+      + (rows ? `<h2>Últimas consultas</h2><div class="card scroll"><table><tr><th>Data/hora</th><th>Tipo</th><th>Consulta</th><th>Resultado</th></tr>${rows}</table></div>` : "");
+  },
+
+  async cnpj(p, render){
+    const d = dig(p.get("q"));
+    let html = `<h1>Consulta de CNPJ</h1><p class="sub">Dados públicos do Cadastro Nacional da Pessoa Jurídica (Receita Federal).</p>` + searchForm("cnpj","CNPJ","00.000.000/0000-00", d ? fmtCNPJ(d) : "", "", "numeric", 18);
+    if (!d) return html;
+    if (!validCNPJ(d)){ histAdd("CNPJ", fmtCNPJ(d), "Consulta pública", "Dígitos inválidos"); return html + `<div class="note err">CNPJ inválido — os dígitos verificadores não conferem.</div>`; }
+    render(html + loading("Consultando a base da Receita…"));
+    let r;
+    try { r = await consultaCNPJ(d); }
+    catch(e){ const nf = e instanceof NaoEncontrado; histAdd("CNPJ", fmtCNPJ(d), "Consulta pública", nf ? "Não encontrado" : "Falha nas fontes");
+      return html + `<div class="note ${nf ? "warn" : "err"}">${nf ? esc(e.message) : "Não foi possível consultar agora. Detalhes: " + esc(e.message)}</div>`; }
+    histAdd("CNPJ", fmtCNPJ(d), "Consulta pública", "Encontrado — " + (r.situacao || ""));
+    const sit = (r.situacao || "").toUpperCase();
+    const end = [r.logradouro, r.numero, r.complemento].filter(Boolean).join(", ");
+    const end2 = [r.bairro, (r.municipio || r.uf) ? `${r.municipio || ""}/${r.uf || ""}` : ""].filter(Boolean).join(" – ");
+    const linha = [end, end2, fmtCEP(r.cep || "")].filter(Boolean).join(", ");
+    const ficha = [r.razao, "CNPJ " + fmtCNPJ(d), "Situação: " + (r.situacao || ""), "Endereço: " + linha].join("\n");
+    html += `<div class="card"><div class="head"><div><p class="big">${esc(r.razao)}</p><div class="muted">${esc(r.fantasia || "")}</div></div><span class="pill ${sit === "ATIVA" ? "ok" : sit ? "bad" : "neu"}">${esc(sit || "—")}</span></div>`
+      + kv([["CNPJ", `<span class="mono">${fmtCNPJ(d)}</span> · ${esc(r.tipo || "")}`], ["Abertura", esc(r.abertura)],
+        ["Situação cadastral", esc([r.situacao, r.data_situacao].filter(Boolean).join(" · "))],
+        ["Motivo da situação", r.motivo && !/SEM MOTIVO/i.test(r.motivo) ? esc(r.motivo) : ""],
+        ["Natureza jurídica", esc(r.natureza)], ["Porte", esc(r.porte)], ["Capital social", r.capital != null && r.capital !== "" ? fmtMoney(r.capital) : ""],
+        ["Simples Nacional", yesno(r.simples)], ["MEI", yesno(r.mei)], ["Atividade principal", esc(r.cnae)]])
+      + `<div class="actions"><button class="btn sec sm" data-copy="${esc(ficha)}">Copiar resumo</button><button class="btn sec sm" onclick="print()">Imprimir / PDF</button></div></div>`
+      + `<h2>Endereço e contato</h2><div class="card">` + kv([["Endereço", esc(end)], ["Bairro / cidade", esc(end2)],
+        ["CEP", r.cep ? `<a href="#/cep?q=${r.cep}">${fmtCEP(r.cep)}</a>` : ""],
+        ["Telefone(s)", (r.telefones || []).map(t => `<a href="#/telefone?q=${dig(t)}">${esc(t)}</a>`).join(" · ")], ["E-mail", esc(r.email)]])
+      + `<div class="actions"><button class="btn sec sm" data-copy="${esc(linha)}">Copiar endereço</button><a class="btn sec sm" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(linha)}">Abrir no Google Maps</a></div></div>`;
+    if (r.socios && r.socios.length) html += `<h2>Quadro de sócios e administradores (${r.socios.length})</h2><div class="card scroll"><table><tr><th>Nome</th><th>Qualificação</th><th>Entrada</th><th>Faixa etária</th></tr>${r.socios.map(s => `<tr><td>${esc(s.nome)}</td><td>${esc(s.qual)}</td><td>${esc(s.entrada)}</td><td>${esc(s.faixa)}</td></tr>`).join("")}</table></div>`;
+    if (r.cnaes_sec && r.cnaes_sec.length) html += `<h2>Atividades secundárias (${r.cnaes_sec.length})</h2><div class="card"><ul class="tight">${r.cnaes_sec.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    return html + `<p class="muted">Fonte: ${esc(r.fonte)}. A base pública do CNPJ pode ter alguns dias de defasagem; para prova, emita o comprovante oficial.</p>
+      <div class="actions"><a class="btn sec sm" target="_blank" rel="noopener noreferrer" href="https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp">Comprovante oficial (Receita)</a></div>`;
+  },
+
+  cpf(p){
+    const d = dig(p.get("q")); const fin = p.get("fin") || "";
+    const sel = `<div class="f"><label>Finalidade (LGPD)</label><select name="fin" required><option value="">Selecione</option>${FINALIDADES.map(o => `<option${o === fin ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
+    let html = `<h1>Consulta de CPF</h1><p class="sub">Validação do número e região fiscal de emissão.</p>` + searchForm("cpf","CPF","000.000.000-00", d ? fmtCPF(d) : "", sel, "numeric", 14)
+      + `<div class="note">A Receita não oferece consulta pública de nome ou situação pelo CPF. Para isso, use a <b>versão para Windows</b> com a API Consulta CPF do Serpro (contratada), ou o comprovante de situação cadastral da Receita, que exige a data de nascimento.</div>`;
+    if (!d) return html;
+    if (!fin) return html + `<div class="note warn">Selecione a finalidade da consulta.</div>`;
+    if (!validCPF(d)){ histAdd("CPF", maskCPF(d), fin, "Dígitos inválidos"); return html + `<div class="note err">CPF inválido — os dígitos verificadores não conferem.</div>`; }
+    histAdd("CPF", maskCPF(d), fin, "Válido (sem consulta cadastral)");
+    return html + `<div class="card">${kv([["CPF", `<span class="mono">${fmtCPF(d)}</span> <span class="pill ok">Número válido</span>`], ["Região fiscal de emissão", `${d[8]}ª região — ${CPF_REGIAO[d[8]]}`]])}
+      <div class="actions"><button class="btn sec sm" data-copy="${fmtCPF(d)}">Copiar CPF formatado</button><a class="btn sec sm" target="_blank" rel="noopener noreferrer" href="https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp">Comprovante de situação (Receita)</a></div></div>`;
+  },
+
+  async telefone(p, render){
+    const raw = (p.get("q") || "").trim();
+    let html = `<h1>Consulta de telefone</h1><p class="sub">Valida o número, identifica tipo e DDD, e lista as cidades atendidas.</p>` + searchForm("telefone","Telefone","(61) 99999-9999", raw, "", "tel", 25);
+    if (!raw) return html;
+    const i = analisaTelefone(raw);
+    histAdd("Telefone", maskTel(i.numero), "Consulta pública", i.valido ? "Válido — " + i.tipo : "Inválido");
+    if (!i.valido) return html + `<div class="note err">Número inválido. ${esc(i.obs.join(" "))}</div>`;
+    const rows = [["Número", `<span class="mono">${esc(i.formatado)}</span> <span class="pill ok">Válido</span>`], ["Tipo", esc(i.tipo)]];
+    if (i.ddd) rows.push(["DDD", `${i.ddd} — ${esc(i.uf)}`], ["Formato internacional", `<span class="mono">${esc(i.e164)}</span>`]);
+    html += `<div class="card">${kv(rows)}${i.obs.map(o => `<div class="note warn">${esc(o)}</div>`).join("")}`
+      + (i.ddd ? `<div class="actions"><a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${i.e164.slice(1)}">Abrir no WhatsApp</a><a class="btn sec sm" href="tel:${esc(i.e164)}">Ligar</a><button class="btn sec sm" data-copy="${esc(i.formatado)}">Copiar</button></div>` : "") + `</div>`;
+    const nota = `<p class="muted">Desde a portabilidade numérica, a operadora não pode ser deduzida pelo número. A titularidade de linhas só é obtida por ofício/ordem judicial às operadoras.</p>`;
+    if (!i.ddd) return html + nota;
+    render(html + loading("Buscando cidades do DDD…"));
+    try {
+      const j = await cached("ddd" + i.ddd, 7*864e5, () => getJSON(`https://brasilapi.com.br/api/ddd/v1/${i.ddd}`));
+      const cs = (j.cities || []).slice().sort((a,b) => a.localeCompare(b, "pt-BR"));
+      html += `<h2>Cidades atendidas pelo DDD ${i.ddd} (${cs.length})</h2><div class="card"><div class="cols">${cs.map(c => `<div>${esc(c.toLowerCase().replace(/(^|\s)\S/g, s => s.toUpperCase()))}</div>`).join("")}</div></div>`;
+    } catch { html += `<p class="muted">Lista de cidades indisponível no momento.</p>`; }
+    return html + nota;
+  },
+
+  async cep(p, render){
+    const d = dig(p.get("q"));
+    let html = `<h1>Consulta de CEP</h1><p class="sub">Logradouro, bairro, cidade e UF a partir do CEP.</p>` + searchForm("cep","CEP","00000-000", d ? fmtCEP(d) : "", "", "numeric", 9);
+    if (!d) return html;
+    if (d.length !== 8) return html + `<div class="note err">O CEP deve ter 8 dígitos.</div>`;
+    render(html + loading("Consultando CEP…"));
+    let r;
+    try { r = await consultaCEP(d); }
+    catch(e){ const nf = e instanceof NaoEncontrado; histAdd("CEP", fmtCEP(d), "Consulta pública", nf ? "Não encontrado" : "Falha");
+      return html + `<div class="note ${nf ? "warn" : "err"}">${nf ? esc(e.message) : "Não foi possível consultar agora. " + esc(e.message)}</div>`; }
+    histAdd("CEP", fmtCEP(d), "Consulta pública", `Encontrado — ${r.cidade}/${r.uf}`);
+    const linha = [r.logradouro, r.bairro, `${r.cidade}/${r.uf}`, "CEP " + fmtCEP(d)].filter(Boolean).join(", ");
+    return html + `<div class="card">${kv([["CEP", `<span class="mono">${fmtCEP(d)}</span>`],
+        ["Logradouro", esc(r.logradouro) || `<span class="muted">CEP geral do município (sem logradouro)</span>`], ["Complemento", esc(r.complemento)],
+        ["Bairro", esc(r.bairro)], ["Cidade / UF", esc(`${r.cidade}/${r.uf}`)], ["Código IBGE", esc(r.ibge)], ["DDD", esc(r.ddd)], ["Endereço para petição", esc(linha)]])}
+      <div class="actions"><button class="btn sec sm" data-copy="${esc(linha)}">Copiar endereço</button>
+      <a class="btn sec sm" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(linha)}">Abrir no Google Maps</a>
+      <a class="btn sec sm" href="#/endereco?${new URLSearchParams({uf: r.uf || "", cidade: r.cidade || ""})}">Buscar outras ruas desta cidade</a></div></div>
+      <p class="muted">Fonte: ${esc(r.fonte)}.</p>`;
+  },
+
+  async endereco(p, render){
+    const uf = (p.get("uf") || "").toUpperCase(), cid = (p.get("cidade") || "").trim(), rua = (p.get("rua") || "").trim();
+    let html = `<h1>Endereço → CEP</h1><p class="sub">Encontre o CEP pelo nome da rua (ViaCEP, até 50 resultados).</p>
+      <form class="search card" data-route="endereco"><div class="f" style="max-width:110px;min-width:90px"><label>UF</label><select name="uf" required><option value=""></option>${UFS.map(u => `<option${u === uf ? " selected" : ""}>${u}</option>`).join("")}</select></div>
+      <div class="f"><label>Cidade</label><input name="cidade" value="${esc(cid)}" placeholder="Ex.: Brasília" required></div>
+      <div class="f"><label>Logradouro (mín. 3 letras)</label><input name="rua" value="${esc(rua)}" placeholder="Ex.: Tiradentes" minlength="3" required></div>
+      <button class="btn">Buscar</button></form>`;
+    if (!(uf && cid && rua)) return html;
+    if (!UFS.includes(uf) || cid.length < 3 || rua.length < 3) return html + `<div class="note err">Informe UF válida, cidade e logradouro com pelo menos 3 letras.</div>`;
+    render(html + loading("Buscando CEPs…"));
+    let res;
+    try { res = await buscaEndereco(uf, cid, rua); }
+    catch(e){ histAdd("Endereço", `${rua} – ${cid}/${uf}`, "Consulta pública", "Falha"); return html + `<div class="note err">Não foi possível consultar agora. ${esc(e.message)}</div>`; }
+    histAdd("Endereço", `${rua} – ${cid}/${uf}`, "Consulta pública", `${res.length} resultado(s)`);
+    if (!res.length) return html + `<div class="note warn">Nenhum CEP encontrado. Confira a grafia (sem "Rua", "Av." etc. costuma funcionar melhor).</div>`;
+    return html + `<h2>${res.length} resultado(s)${res.length >= 50 ? " — limite da fonte atingido, refine a busca" : ""}</h2><div class="card scroll"><table><tr><th>CEP</th><th>Logradouro</th><th>Complemento</th><th>Bairro</th><th>Cidade</th></tr>`
+      + res.map(r => `<tr><td class="mono"><a href="#/cep?q=${dig(r.cep)}">${esc(r.cep)}</a></td><td>${esc(r.logradouro)}</td><td>${esc(r.complemento)}</td><td>${esc(r.bairro)}</td><td>${esc(r.localidade)}/${esc(r.uf)}</td></tr>`).join("") + `</table></div>`;
+  },
+
+  historico(p){
+    const f = p.get("tipo") || ""; const h = histLoad().filter(r => !f || r.tipo === f);
+    const tipos = ["", "CNPJ", "CPF", "Telefone", "CEP", "Endereço"];
+    return `<h1>Histórico</h1><p class="sub">Fica salvo só neste navegador (CPF e telefone mascarados). Até 300 registros.</p>
+      <div class="actions" style="margin:0 0 14px">${tipos.map(t => `<a class="btn ${t === f ? "" : "sec"} sm" href="#/historico${t ? "?tipo=" + encodeURIComponent(t) : ""}">${t || "Todos"}</a>`).join("")}</div>
+      <div class="card scroll"><table><tr><th>Data/hora</th><th>Tipo</th><th>Consulta</th><th>Finalidade</th><th>Resultado</th></tr>
+      ${h.map(r => `<tr><td>${esc(r.quando)}</td><td>${esc(r.tipo)}</td><td class="mono">${esc(r.consulta)}</td><td>${esc(r.finalidade)}</td><td>${esc(r.resultado)}</td></tr>`).join("") || `<tr><td colspan="5">Nenhuma consulta registrada.</td></tr>`}</table></div>
+      <button class="btn sec sm" id="limpar">Apagar histórico</button>`;
+  },
+};
+
+let seq = 0;
+async function router(){
+  const my = ++seq;
+  const [path, qs] = location.hash.replace(/^#\/?/, "").split("?");
+  const route = Object.prototype.hasOwnProperty.call(Telas, path) ? path : "";
+  $("#nav").innerHTML = NAV.map(n => n ? `<a href="#/${n[0]}" class="${n[0] === route ? "on" : ""}"><span>${n[1]}</span>${n[2]}</a>` : `<div class="sep"></div>`).join("");
+  const render = html => { if (my === seq){ $("#app").innerHTML = html; bindForms(); } };
+  try { render(await Telas[route](new URLSearchParams(qs || ""), render)); }
+  catch(e){ render(`<h1>Erro inesperado</h1><div class="note err">${esc(e.message)}</div>`); }
+  const l = $("#limpar"); if (l) l.onclick = () => { if (confirm("Apagar todo o histórico deste navegador?")){ localStorage.removeItem(HKEY); router(); } };
+  document.title = (route ? NAV.find(n => n && n[0] === route)[2] + " · " : "") + "Consulta Interna";
+}
+addEventListener("hashchange", router);
+router();
+</script>
+</body>
+</html>

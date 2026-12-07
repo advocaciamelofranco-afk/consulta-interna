@@ -1,0 +1,39 @@
+CONSULTA INTERNA 2.0 — CNPJ, CPF, TELEFONE, CEP E ENDEREÇO
+Melo Franco Advocacia · uso interno
+
+REQUISITOS
+- Windows 10 ou 11
+- Python 3.10 ou superior (na instalação, marque "Add Python to PATH")
+- Internet (as consultas vão às fontes públicas)
+
+COMO INICIAR
+1. Extraia o ZIP numa pasta privada do computador.
+2. Dê duplo clique em INICIAR.bat. O navegador abre em http://127.0.0.1:8765
+3. No primeiro acesso, crie o usuário e a senha (mínimo 12 caracteres).
+   Se você já usava a versão anterior, copie o arquivo consulta_local.db para esta pasta: login e histórico continuam valendo.
+
+O QUE CADA CONSULTA FAZ
+- CNPJ: razão social, nome fantasia, situação cadastral, abertura, natureza jurídica, porte,
+  capital social, Simples/MEI, CNAE principal e secundários, endereço, telefone, e-mail e quadro de sócios.
+  Fontes (uma cai, a outra assume): BrasilAPI -> CNPJ.ws -> ReceitaWS. Todas usam a base pública da Receita.
+- CPF: validação, região fiscal de emissão e, se configurado, nome, situação cadastral e nascimento
+  pela API oficial Consulta CPF do Serpro (serviço pago — ver Configurações).
+  Exige informar a finalidade da consulta (LGPD), que fica registrada no histórico.
+- Telefone: valida, identifica celular/fixo/0800, DDD, UF, cidades atendidas, corrige celular sem o 9,
+  e abre no WhatsApp.
+- CEP: logradouro, bairro, cidade, UF, código IBGE e linha de endereço pronta para petição (ViaCEP / BrasilAPI).
+- Endereço -> CEP: busca por UF + cidade + nome da rua (ViaCEP, até 50 resultados).
+
+LIMITES DAS FONTES GRATUITAS
+- ReceitaWS e CNPJ.ws limitam a ~3 consultas por minuto; a BrasilAPI é a principal e costuma bastar.
+- A base pública do CNPJ pode estar alguns dias defasada. Para prova, emita o comprovante oficial (botão na tela).
+- Não existe fonte pública e lícita para descobrir o titular de um CPF ou de uma linha telefônica.
+  CPF: Serpro (contratado). Telefone: ofício/ordem judicial às operadoras.
+
+DADOS
+- Banco consulta_local.db e config.json ficam nesta pasta. Faça backup da pasta e não a compartilhe.
+- No histórico, CPF e telefone ficam mascarados.
+- O servidor escuta só em 127.0.0.1 (não fica acessível pela rede).
+
+ENCERRAR
+- Feche a janela preta ou pressione Ctrl+C nela.
