@@ -104,8 +104,8 @@ def fmt_money(v):
     s = f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return "R$ " + s
 
-def mask_cpf(d): return "***." + d[3:6] + ".***-" + d[-2:] if len(d)==11 else "inválido"
-def mask_phone(d): return f"({d[:2]}) *****-{d[-4:]}" if len(d)>=10 else "***"
+def mask_cpf(d): return fmt_cpf(d)      # histórico guarda o número completo
+def mask_phone(d): return fmt_phone(d)
 
 def valid_cpf(v):
     s = digits(v)
@@ -388,7 +388,7 @@ th{color:var(--mut);font-weight:600;font-size:13px}ul.tight{margin:0;padding-lef
 @media print{aside,.actions,form.search{display:none}.shell{display:block}main{padding:0}.card{border:0}}
 """
 
-NAV = [("/", "▦", "Painel"), ("/cnpj", "🏢", "CNPJ"), ("/cpf", "👤", "CPF"), ("/telefone", "📞", "Telefone"),
+NAV = [("/", "▦", "Painel"), ("/cnpj", "🏢", "CNPJ"), ("/empresa", "🔎", "Empresa por nome"), ("/cpf", "👤", "CPF"), ("/telefone", "📞", "Telefone"),
        ("/cep", "📍", "CEP"), ("/endereco", "🗺️", "Endereço → CEP"), None,
        ("/history", "🕘", "Histórico"), ("/config", "⚙️", "Configurações"), ("/logout", "⎋", "Sair")]
 
@@ -432,6 +432,7 @@ def tela_painel():
         n = c.execute("SELECT COUNT(*) FROM history").fetchone()[0]
         last = c.execute("SELECT * FROM history ORDER BY id DESC LIMIT 6").fetchall()
     tiles = [("/cnpj","🏢","CNPJ","Receita: razão social, situação, sócios, CNAE, endereço"),
+             ("/empresa","🔎","Empresa por nome","Encontrar o CNPJ pela razão social ou nome fantasia"),
              ("/cpf","👤","CPF","Validação, região fiscal e consulta Serpro (se configurada)"),
              ("/telefone","📞","Telefone","Validação, tipo, DDD, cidades atendidas, WhatsApp"),
              ("/cep","📍","CEP","Endereço completo a partir do CEP"),
@@ -488,6 +489,46 @@ def tela_cnpj(q):
              f'para documento oficial, emita o comprovante de inscrição no site da Receita.</p>'
              f'<div class="actions"><a class="btn sec sm" target="_blank" rel="noopener" href="https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp">Comprovante oficial (Receita)</a></div>')
     return page("CNPJ " + fmt_cnpj(d), body, "/cnpj")
+
+def busca_empresa(nome, uf, key):
+    q = {"names.in": nome, "limit": "50"}
+    if uf: q["address.state.in"] = uf
+    try:
+        j = http_json("https://api.cnpja.com/office?" + urllib.parse.urlencode(q), headers={"Authorization": key}, timeout=20)
+    except NaoEncontrado:
+        return []
+    return j.get("records") or j.get("data") or (j if isinstance(j, list) else [])
+
+def tela_empresa(q):
+    nome = q.get("q",[""])[0].strip(); uf = q.get("uf",[""])[0].upper(); key = load_config().get("cnpja_key","")
+    opts = "".join(f'<option{" selected" if u==uf else ""}>{u}</option>' for u in UFS)
+    body = ('<h1>Empresa por nome</h1><p class="sub">Encontre o CNPJ pela razão social ou nome fantasia (fonte: CNPJá, base da Receita).</p>'
+            f'<form class="search card" method="get" action="/empresa"><div class="f"><label>Razão social ou nome fantasia</label>'
+            f'<input name="q" value="{esc(nome)}" placeholder="Ex.: Panificadora Colonial" minlength="3" required autofocus></div>'
+            f'<div class="f" style="max-width:110px;min-width:90px"><label>UF</label><select name="uf"><option value="">Todas</option>{opts}</select></div>'
+            '<button class="btn">Buscar</button></form>')
+    if not key:
+        body += '<div class="note warn">Cadastre a chave de API da CNPJá em <a href="/config">Configurações</a> para buscar por nome.</div>'
+    if not nome: return page("Empresa", body, "/empresa")
+    if len(nome) < 3 or not key:
+        return page("Empresa", body + ('<div class="note err">Digite pelo menos 3 letras.</div>' if len(nome) < 3 else ""), "/empresa")
+    try:
+        res = busca_empresa(nome, uf, key)
+    except FonteErro as e:
+        log_history("Empresa", nome, "Consulta pública", "Falha")
+        return page("Empresa", body + f'<div class="note err">Não foi possível buscar agora. {esc(e)}</div>', "/empresa")
+    log_history("Empresa", nome + (f" – {uf}" if uf else ""), "Consulta pública", f"{len(res)} resultado(s)")
+    if not res: return page("Empresa", body + '<div class="note warn">Nenhuma empresa encontrada com esse nome.</div>', "/empresa")
+    rows = ""
+    for o in res:
+        c = digits(str(o.get("taxId") or o.get("cnpj") or "")); co = o.get("company") or {}; a = o.get("address") or {}
+        st = o.get("status") or {}; st = st.get("text") if isinstance(st, dict) else st
+        rows += (f'<tr><td class="mono"><a href="/cnpj?q={c}">{fmt_cnpj(c)}</a></td><td><b>{esc(co.get("name") or o.get("name"))}</b>'
+                 f'{"<div class=muted>"+esc(o.get("alias"))+"</div>" if o.get("alias") else ""}</td><td>{esc(st)}</td>'
+                 f'<td>{esc("/".join(x for x in (a.get("city"), a.get("state")) if x))}</td></tr>')
+    body += (f'<h2>{len(res)} resultado(s)</h2><div class="card" style="overflow:auto"><table><tr><th>CNPJ</th><th>Empresa</th><th>Situação</th><th>Cidade</th></tr>{rows}</table></div>'
+             '<p class="muted">Clique no CNPJ para ver a ficha completa.</p>')
+    return page("Empresa", body, "/empresa")
 
 def tela_cpf(q):
     d = digits(q.get("q",[""])[0]); fin = q.get("fin",[""])[0]
@@ -615,10 +656,10 @@ def tela_history(q):
     with db() as c:
         if f: rows = c.execute("SELECT * FROM history WHERE doc_type=? ORDER BY id DESC LIMIT 300", (f,)).fetchall()
         else: rows = c.execute("SELECT * FROM history ORDER BY id DESC LIMIT 300").fetchall()
-    tipos = ["", "CNPJ", "CPF", "Telefone", "CEP", "Endereço"]
+    tipos = ["", "CNPJ", "Empresa", "CPF", "Telefone", "CEP", "Endereço"]
     filt = " ".join(f'<a class="btn {"sm" if t==f else "sec sm"}" href="/history?tipo={urllib.parse.quote(t)}">{t or "Todos"}</a>' for t in tipos)
     trs = "".join(f"<tr><td>{esc(r['created_at'])}</td><td>{esc(r['doc_type'])}</td><td class='mono'>{esc(r['doc_masked'])}</td><td>{esc(r['purpose'])}</td><td>{esc(r['status'])}</td></tr>" for r in rows)
-    body = (f'<h1>Histórico</h1><p class="sub">Registro local das consultas (CPF e telefone ficam mascarados). Mostrando até 300.</p>'
+    body = (f'<h1>Histórico</h1><p class="sub">Registro local das consultas. Mostrando até 300.</p>'
             f'<div class="actions" style="margin:0 0 14px">{filt}</div>'
             f'<div class="card" style="overflow:auto"><table><tr><th>Data/hora</th><th>Tipo</th><th>Consulta</th><th>Finalidade</th><th>Resultado</th></tr>'
             f'{trs or "<tr><td colspan=5>Nenhuma consulta registrada.</td></tr>"}</table></div>'
@@ -634,6 +675,7 @@ def tela_config(msg=""):
             f'{opt("demonstracao","Demonstração Serpro (CPFs de teste)")}{opt("producao","Produção (credenciais contratadas)")}</select><br><br>'
             f'<label>Consumer Key</label><input name="key" value="{esc(cfg.get("serpro_key",""))}" autocomplete="off"><br><br>'
             f'<label>Consumer Secret</label><input name="secret" type="password" placeholder="{"•••••• (salvo — deixe em branco para manter)" if cfg.get("serpro_secret") else ""}" autocomplete="off"><br><br>'
+            f'<label>Chave de API da CNPJá (busca de empresa por nome)</label><input name="cnpja" type="password" placeholder="{"•••••• (salva — deixe em branco para manter)" if cfg.get("cnpja_key") else "Crie em cnpja.com"}" autocomplete="off"><br><br>'
             '<button class="btn">Salvar</button></form></div>'
             '<div class="note">Como contratar: Loja Serpro → <b>Consulta CPF</b> → após a contratação, a Área do Cliente exibe a '
             'Consumer Key e o Consumer Secret. O modo Demonstração usa o ambiente de teste do Serpro, que só responde a CPFs fictícios '
@@ -661,7 +703,7 @@ def get_form(handler):
 
 def val(form, key): return form.get(key, [""])[0].strip()
 
-ROUTES = {"/": lambda q: tela_painel(), "/cnpj": tela_cnpj, "/cpf": tela_cpf, "/telefone": tela_telefone,
+ROUTES = {"/": lambda q: tela_painel(), "/cnpj": tela_cnpj, "/empresa": tela_empresa, "/cpf": tela_cpf, "/telefone": tela_telefone,
           "/cep": tela_cep, "/endereco": tela_endereco, "/history": tela_history, "/config": lambda q: tela_config()}
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -740,6 +782,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             modo = val(form, "modo"); cfg["serpro_modo"] = modo if modo in ("", "demonstracao", "producao") else ""
             cfg["serpro_key"] = val(form, "key")
             if val(form, "secret"): cfg["serpro_secret"] = val(form, "secret")
+            if val(form, "cnpja"): cfg["cnpja_key"] = val(form, "cnpja")
             save_config(cfg); SERPRO_TOKEN["v"] = None
             send(self, 200, tela_config('<div class="note ok">Configurações salvas.</div>')); return
         if path == "/history/clear":
