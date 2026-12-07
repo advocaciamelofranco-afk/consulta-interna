@@ -67,8 +67,8 @@ const fmtTel  = d => d.length === 11 ? `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.sl
 function fmtDate(s){ if(!s) return ""; s=String(s).trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[3]}/${m[2]}/${m[1]}`; m=s.match(/^(\d{2})(\d{2})(\d{4})$/); if(m) return `${m[1]}/${m[2]}/${m[3]}`; return s; }
 function fmtMoney(v){ const x = typeof v === "number" ? v : parseFloat(String(v).replace(",", ".")); return isNaN(x) ? esc(v) : x.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
 const yesno = v => v == null ? "" : (v ? "Sim" : "Não");
-const maskCPF = d => d.length === 11 ? `***.${d.slice(3,6)}.***-${d.slice(9)}` : "inválido";
-const maskTel = d => d.length >= 10 ? `(${d.slice(0,2)}) *****-${d.slice(-4)}` : "***";
+const maskCPF = d => fmtCPF(d);   /* histórico guarda o número completo */
+const maskTel = d => fmtTel(d);
 
 function validCPF(v){ const s=dig(v); if(s.length!==11||/^(\d)\1+$/.test(s)) return false;
   for(const n of [9,10]){ let sm=0; for(let i=0;i<n;i++) sm+=+s[i]*(n+1-i); let d=(sm*10)%11; if(d===10) d=0; if(d!==+s[n]) return false; } return true; }
@@ -209,7 +209,7 @@ function analisaTelefone(raw){
 }
 
 /* ============================================================ interface */
-const NAV = [["","▦","Painel"],["cnpj","🏢","CNPJ"],["cpf","👤","CPF"],["telefone","📞","Telefone"],["cep","📍","CEP"],["endereco","🗺️","Endereço → CEP"],null,["historico","🕘","Histórico"]];
+const NAV = [["","▦","Painel"],["cnpj","🏢","CNPJ"],["empresa","🔎","Empresa por nome"],["cpf","👤","CPF"],["telefone","📞","Telefone"],["cep","📍","CEP"],["endereco","🗺️","Endereço → CEP"],null,["historico","🕘","Histórico"]];
 function kv(rows){ return `<dl class="kv">${rows.filter(([,v]) => v != null && v !== "" && !(Array.isArray(v) && !v.length)).map(([k,v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`; }
 const loading = msg => `<div class="card"><span class="spin"></span>${esc(msg)}</div>`;
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
@@ -227,7 +227,7 @@ function bindForms(){
 
 const Telas = {
   ""(){ const h = histLoad();
-    const tiles = [["cnpj","🏢","CNPJ","Receita: razão social, situação, sócios, CNAE, endereço"],["cpf","👤","CPF","Validação e região fiscal de emissão"],
+    const tiles = [["cnpj","🏢","CNPJ","Receita: razão social, situação, sócios, CNAE, endereço"],["empresa","🔎","Empresa por nome","Encontrar o CNPJ pela razão social ou nome fantasia"],["cpf","👤","CPF","Validação e região fiscal de emissão"],
       ["telefone","📞","Telefone","Validação, tipo, DDD, cidades atendidas, WhatsApp"],["cep","📍","CEP","Endereço completo a partir do CEP"],["endereco","🗺️","Endereço → CEP","Descobrir o CEP pela rua, cidade e UF"]];
     const rows = h.slice(0,6).map(r => `<tr><td>${esc(r.quando)}</td><td>${esc(r.tipo)}</td><td class="mono">${esc(r.consulta)}</td><td>${esc(r.resultado)}</td></tr>`).join("");
     return `<h1>Painel</h1><p class="sub">${h.length} consulta(s) registradas neste navegador.</p><div class="grid">${tiles.map(([r,i,l,d]) => `<a class="tile" href="#/${r}"><span>${i}</span><b>${l}</b><small>${d}</small></a>`).join("")}</div>`
@@ -344,14 +344,59 @@ const Telas = {
 
   historico(p){
     const f = p.get("tipo") || ""; const h = histLoad().filter(r => !f || r.tipo === f);
-    const tipos = ["", "CNPJ", "CPF", "Telefone", "CEP", "Endereço"];
-    return `<h1>Histórico</h1><p class="sub">Fica salvo só neste navegador (CPF e telefone mascarados). Até 300 registros.</p>
+    const tipos = ["", "CNPJ", "Empresa", "CPF", "Telefone", "CEP", "Endereço"];
+    return `<h1>Histórico</h1><p class="sub">Fica salvo só neste navegador. Até 300 registros.</p>
       <div class="actions" style="margin:0 0 14px">${tipos.map(t => `<a class="btn ${t === f ? "" : "sec"} sm" href="#/historico${t ? "?tipo=" + encodeURIComponent(t) : ""}">${t || "Todos"}</a>`).join("")}</div>
       <div class="card scroll"><table><tr><th>Data/hora</th><th>Tipo</th><th>Consulta</th><th>Finalidade</th><th>Resultado</th></tr>
       ${h.map(r => `<tr><td>${esc(r.quando)}</td><td>${esc(r.tipo)}</td><td class="mono">${esc(r.consulta)}</td><td>${esc(r.finalidade)}</td><td>${esc(r.resultado)}</td></tr>`).join("") || `<tr><td colspan="5">Nenhuma consulta registrada.</td></tr>`}</table></div>
       <button class="btn sec sm" id="limpar">Apagar histórico</button>`;
   },
 };
+
+
+/* ============================================================ busca de empresa por nome (CNPJá — exige chave) */
+const KKEY = "consulta_interna_cnpja";
+const getKey = () => { try { return localStorage.getItem(KKEY) || ""; } catch { return ""; } };
+async function buscaEmpresa(nome, uf){
+  const key = getKey(); if (!key) throw new FonteErro("chave da CNPJá não configurada");
+  const q = new URLSearchParams({"names.in": nome, limit: "50"}); if (uf) q.set("address.state.in", uf);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000); let r;
+  try { r = await fetch("https://api.cnpja.com/office?" + q, {headers: {Authorization: key, Accept: "application/json"}, signal: ctl.signal}); }
+  catch(e){ throw new FonteErro(e.name === "AbortError" ? "tempo esgotado" : "sem conexão"); } finally { clearTimeout(t); }
+  if (r.status === 401 || r.status === 403) throw new FonteErro("chave da CNPJá inválida ou sem permissão");
+  if (r.status === 429) throw new FonteErro("créditos ou limite da CNPJá esgotados");
+  if (!r.ok) throw new FonteErro("HTTP " + r.status);
+  const j = await r.json(); return j.records || j.data || (Array.isArray(j) ? j : []);
+}
+Telas.empresa = async function(p, render){
+  const nome = (p.get("q") || "").trim(), uf = (p.get("uf") || "").toUpperCase(), key = getKey();
+  let html = `<h1>Empresa por nome</h1><p class="sub">Encontre o CNPJ pela razão social ou nome fantasia (fonte: CNPJá, base da Receita).</p>
+    <form class="search card" data-route="empresa"><div class="f"><label>Razão social ou nome fantasia</label><input name="q" value="${esc(nome)}" placeholder="Ex.: Panificadora Colonial" minlength="3" required autofocus></div>
+    <div class="f" style="max-width:110px;min-width:90px"><label>UF</label><select name="uf"><option value="">Todas</option>${UFS.map(u => `<option${u === uf ? " selected" : ""}>${u}</option>`).join("")}</select></div>
+    <button class="btn">Buscar</button></form>
+    <div class="card"><form id="kform" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div style="flex:1;min-width:220px"><label>Chave de API da CNPJá ${key ? '<span class="pill ok">configurada</span>' : '<span class="pill bad">não configurada</span>'}</label>
+    <input id="kval" type="password" placeholder="${key ? "•••••• (deixe em branco para manter)" : "Cole aqui a chave"}" autocomplete="off"></div><button class="btn sec">Salvar chave</button>${key ? '<button type="button" class="btn sec" id="kdel">Remover</button>' : ""}</form>
+    <p class="muted" style="margin:10px 0 0">Crie a conta e a chave em <a href="https://cnpja.com" target="_blank" rel="noopener noreferrer">cnpja.com</a>. A chave fica salva só neste navegador. Cada busca consome créditos do seu plano.</p></div>`;
+  if (!nome) return html;
+  if (nome.length < 3) return html + `<div class="note err">Digite pelo menos 3 letras.</div>`;
+  if (!key) return html + `<div class="note warn">Configure a chave da CNPJá para buscar por nome.</div>`;
+  render(html + loading("Buscando empresas…"));
+  let res;
+  try { res = await buscaEmpresa(nome, uf); }
+  catch(e){ histAdd("Empresa", nome + (uf ? " – " + uf : ""), "Consulta pública", "Falha"); return html + `<div class="note err">Não foi possível buscar agora. ${esc(e.message)}</div>`; }
+  histAdd("Empresa", nome + (uf ? " – " + uf : ""), "Consulta pública", `${res.length} resultado(s)`);
+  if (!res.length) return html + `<div class="note warn">Nenhuma empresa encontrada com esse nome.</div>`;
+  const rows = res.map(o => { const c = dig(o.taxId || o.cnpj); const co = o.company || {}; const a = o.address || {}; const st = (o.status && (o.status.text || o.status)) || "";
+    return `<tr><td class="mono"><a href="#/cnpj?q=${c}">${fmtCNPJ(c)}</a></td><td><b>${esc(co.name || o.name || "")}</b>${o.alias ? `<div class="muted">${esc(o.alias)}</div>` : ""}</td>
+      <td>${esc(typeof st === "string" ? st : "")}</td><td>${esc([a.city, a.state].filter(Boolean).join("/"))}</td></tr>`; }).join("");
+  return html + `<h2>${res.length} resultado(s)</h2><div class="card scroll"><table><tr><th>CNPJ</th><th>Empresa</th><th>Situação</th><th>Cidade</th></tr>${rows}</table></div>
+    <p class="muted">Clique no CNPJ para ver a ficha completa.</p>`;
+};
+document.addEventListener("submit", ev => {
+  if (ev.target.id !== "kform") return; ev.preventDefault();
+  const v = document.getElementById("kval").value.trim(); if (v){ try { localStorage.setItem(KKEY, v); } catch {} toast("Chave salva"); router(); }
+});
+document.addEventListener("click", ev => { if (ev.target.id === "kdel"){ try { localStorage.removeItem(KKEY); } catch {} toast("Chave removida"); router(); } });
 
 let seq = 0;
 async function router(){
